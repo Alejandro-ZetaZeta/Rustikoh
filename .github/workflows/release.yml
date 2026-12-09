@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing version tag to publish, e.g. v0.2.4
+        description: Existing version tag to publish, e.g. v0.2.5
         required: true
         type: string
 
@@ -63,7 +63,7 @@ jobs:
           mkdir -p dist "package/usr/bin" "package/usr/share/applications" "package/usr/share/icons/hicolor/256x256/apps" package/DEBIAN
           install -Dm755 target/release/rustikoh dist/rustikoh-linux-x86_64
           install -Dm755 target/release/rustikoh package/usr/bin/rustikoh
-          install -Dm644 assets/logo_Rustikoh.png package/usr/share/icons/hicolor/256x256/apps/rustikoh.png
+          install -Dm644 assets/logo_rustikoh.png package/usr/share/icons/hicolor/256x256/apps/rustikoh.png
           cat > package/usr/share/applications/rustikoh.desktop <<'EOF'
           [Desktop Entry]
           Type=Application

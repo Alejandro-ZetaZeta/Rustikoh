@@ -45,8 +45,8 @@ const EXTERNAL_PORT_ROOTS: &[&str] = &["antigravity"];
 fn main() -> eframe::Result {
     env_logger::init();
 
-    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/logo_Rustikoh.png"))
-        .expect("logo_Rustikoh.png is a valid icon");
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/logo_rustikoh.png"))
+        .expect("logo_rustikoh.png is a valid icon");
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
