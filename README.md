@@ -18,6 +18,12 @@ sudo apt install ./terminal-rust_VERSION_amd64.deb
 
 El paquete añade el lanzador al menú de aplicaciones. Para Windows, descarga y ejecuta `terminal-rust-windows-x86_64.exe`. No necesitas Rust ni clonar el repositorio para instalar una release.
 
+El actualizador integrado consulta GitHub Releases y verifica SHA-256 antes de ofrecer una versión nueva. En Windows y para instalaciones manuales dentro de tu directorio personal en Linux puede reemplazar el binario. Para actualizar una instalación `.deb`, descarga el paquete nuevo desde Releases e instálalo:
+
+```bash
+sudo apt install ./terminal-rust_VERSION_amd64.deb
+```
+
 Como alternativa al `.deb`, extrae el `.tar.gz` y copia el ejecutable a `~/.local/bin`:
 
 ```bash

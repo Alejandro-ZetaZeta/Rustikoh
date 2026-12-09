@@ -1,6 +1,6 @@
 [package]
 name = "terminal-rust"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 rust-version = "1.92"
 
@@ -13,6 +13,10 @@ log = "0.4"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 raw-window-handle = "0.6"
+semver = "1"
+sha2 = "0.10"
+ureq = { version = "3", features = ["json"] }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",

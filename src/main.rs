@@ -24,10 +24,6 @@ mod session;
 #[path = "session_linux.rs"]
 mod session_linux;
 mod theme;
-#[cfg(windows)]
-mod updates;
-#[cfg(not(windows))]
-#[path = "updates_stub.rs"]
 mod updates;
 
 use config::{Config, ThemeChoice};
@@ -43,7 +39,7 @@ use std::time::{Duration, Instant};
 const PORT_REFRESH: Duration = Duration::from_secs(2);
 const PROCESS_REFRESH: Duration = Duration::from_millis(1500);
 const CONFIRM_WINDOW: Duration = Duration::from_secs(5);
-const UPDATE_CHECK: Duration = Duration::from_secs(5);
+const UPDATE_CHECK: Duration = Duration::from_secs(6 * 60 * 60);
 const EXTERNAL_PORT_ROOTS: &[&str] = &["antigravity"];
 
 fn main() -> eframe::Result {
@@ -108,6 +104,9 @@ struct App {
     show_whats_new: bool,
     update_available: Option<std::path::PathBuf>,
     update_checked_at: Instant,
+    update_results: Receiver<Result<Option<std::path::PathBuf>, String>>,
+    update_sender: Sender<Result<Option<std::path::PathBuf>, String>>,
+    update_check_in_progress: bool,
     confirm: Option<Confirm>,
     allow_close: bool,
     autostart: bool,
@@ -128,6 +127,7 @@ impl App {
             }
         }
         let (event_sender, events) = mpsc::channel();
+        let (update_sender, update_results) = mpsc::channel();
 
         let mut app = Self {
             tabs: Vec::new(),
@@ -154,11 +154,15 @@ impl App {
             show_whats_new: false,
             update_available: updates::pending(),
             update_checked_at: Instant::now(),
+            update_results,
+            update_sender,
+            update_check_in_progress: true,
             confirm: None,
             allow_close: false,
             autostart,
             autostart_error: None,
         };
+        updates::check(app.update_sender.clone(), cc.egui_ctx.clone());
         app.spawn(&cc.egui_ctx, None);
         app
     }
@@ -631,9 +635,18 @@ impl eframe::App for App {
 
         self.handle_events(ui.ctx());
 
-        if self.update_checked_at.elapsed() >= UPDATE_CHECK {
-            self.update_available = updates::pending();
+        while let Ok(result) = self.update_results.try_recv() {
+            self.update_check_in_progress = false;
+            match result {
+                Ok(Some(path)) => self.update_available = Some(path),
+                Ok(None) => {}
+                Err(err) => log::debug!("update check failed: {err}"),
+            }
+        }
+        if !self.update_check_in_progress && self.update_checked_at.elapsed() >= UPDATE_CHECK {
+            updates::check(self.update_sender.clone(), ui.ctx().clone());
             self.update_checked_at = Instant::now();
+            self.update_check_in_progress = true;
         }
 
         let toggle_picker = ui

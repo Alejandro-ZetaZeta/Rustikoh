@@ -39,6 +39,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/terminal-rust.exe dist/terminal-rust-windows-x86_64.exe
+          $asset = 'terminal-rust-windows-x86_64.exe'
+          $hash = (Get-FileHash "dist/$asset" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("dist/$asset.sha256", "$hash  $asset`n", [Text.Encoding]::ASCII)
       - name: Package Linux downloads
         if: runner.os == 'Linux'
         shell: bash
@@ -46,6 +49,7 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist "package/usr/bin" "package/usr/share/applications" "package/usr/share/icons/hicolor/256x256/apps" package/DEBIAN
+          install -Dm755 target/release/terminal-rust dist/terminal-rust-linux-x86_64
           install -Dm755 target/release/terminal-rust package/usr/bin/terminal-rust
           install -Dm644 assets/terminal-rust.png package/usr/share/icons/hicolor/256x256/apps/terminal-rust.png
           cat > package/usr/share/applications/terminal-rust.desktop <<'EOF'
@@ -72,6 +76,7 @@ jobs:
           install -Dm755 target/release/terminal-rust "terminal-rust-${version}-linux-x86_64/terminal-rust"
           cp README.md "terminal-rust-${version}-linux-x86_64/"
           tar -czf "dist/terminal-rust-${version}-linux-x86_64.tar.gz" "terminal-rust-${version}-linux-x86_64"
+          for asset in dist/*; do sha256sum "$asset" > "$asset.sha256"; done
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.package }}
