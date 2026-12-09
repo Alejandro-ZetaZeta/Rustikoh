@@ -74,4 +74,4 @@ La terminal integrada, los perfiles Bash/Zsh/Fish y el inicio automático XDG fu
 
 ## Publicar una release
 
-Al subir un tag `vX.Y.Z` que coincida con la versión de `Cargo.toml`, GitHub Actions compila Windows y Linux, empaqueta los archivos y crea una release automáticamente. `Cargo.lock` se conserva para builds reproducibles y `target/` está excluido por `.gitignore`.
+Al subir un tag `vX.Y.Z` que coincida con la versión de `Cargo.toml`, GitHub Actions compila Windows y Linux, empaqueta los archivos y crea una release automáticamente. También se puede volver a publicar un tag existente desde **Actions → Release → Run workflow**. `Cargo.lock` se conserva para builds reproducibles y `target/` está excluido por `.gitignore`.
