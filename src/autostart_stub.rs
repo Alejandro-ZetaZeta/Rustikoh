@@ -26,7 +26,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
             .replace('"', "\\\"");
         fs::write(
             path,
-            format!("[Desktop Entry]\nType=Application\nName=TerminalRust\nExec=\"{command}\"\n"),
+            format!("[Desktop Entry]\nType=Application\nName=Rustikoh\nExec=\"{command}\"\n"),
         )
         .map_err(|e| format!("cannot write autostart entry: {e}"))
     } else {
@@ -42,5 +42,5 @@ fn path() -> Option<PathBuf> {
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(config.join("autostart/terminal-rust.desktop"))
+    Some(config.join("autostart/rustikoh.desktop"))
 }

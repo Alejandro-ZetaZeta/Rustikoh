@@ -82,5 +82,5 @@ fn path() -> Option<PathBuf> {
     let dir = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(dir.join("TerminalRust").join("config.toml"))
+    Some(dir.join("Rustikoh").join("config.toml"))
 }

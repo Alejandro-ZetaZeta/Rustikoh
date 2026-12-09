@@ -78,7 +78,7 @@ fn check_and_stage() -> Result<Option<PathBuf>, String> {
     let current_version =
         Version::parse(VERSION).map_err(|err| format!("invalid app version: {err}"))?;
     let release: Release = ureq::get(API)
-        .header("User-Agent", "TerminalRust")
+        .header("User-Agent", "Rustikoh")
         .call()
         .map_err(|err| format!("cannot check GitHub releases: {err}"))?
         .into_body()
@@ -160,9 +160,9 @@ fn check_and_stage() -> Result<Option<PathBuf>, String> {
 
 fn update_filename() -> Option<&'static str> {
     #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-    return Some("terminal-rust-windows-x86_64.exe");
+    return Some("rustikoh-windows-x86_64.exe");
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    return Some("terminal-rust-linux-x86_64");
+    return Some("rustikoh-linux-x86_64");
     #[allow(unreachable_code)]
     None
 }
@@ -175,7 +175,7 @@ fn checked_url(url: &str) -> Result<String, String> {
 
 #[cfg(windows)]
 fn pending_local(current: &Path) -> Option<PathBuf> {
-    let candidate = current.parent()?.join("updates").join("terminal-rust.exe");
+    let candidate = current.parent()?.join("updates").join("rustikoh.exe");
     let staged = fs::metadata(&candidate).ok()?;
     let running = fs::metadata(current).ok()?;
     if staged.modified().ok()? <= running.modified().ok()? {
@@ -202,7 +202,7 @@ fn download_text(url: &str) -> Result<String, String> {
 
 fn download_bytes(url: &str) -> Result<Vec<u8>, String> {
     let response = ureq::get(url)
-        .header("User-Agent", "TerminalRust")
+        .header("User-Agent", "Rustikoh")
         .call()
         .map_err(|err| format!("download failed: {err}"))?;
     let mut bytes = Vec::new();
@@ -284,8 +284,7 @@ pub fn apply(update: &Path) -> Result<(), String> {
 
 #[cfg(windows)]
 fn apply_windows(current: &Path, update: &Path) -> Result<(), String> {
-    let script =
-        std::env::temp_dir().join(format!("terminal-rust-update-{}.cmd", std::process::id()));
+    let script = std::env::temp_dir().join(format!("rustikoh-update-{}.cmd", std::process::id()));
     fs::write(&script, helper_script(current, update, std::process::id()))
         .map_err(|err| format!("cannot write the update helper: {err}"))?;
 
@@ -353,10 +352,10 @@ mod tests {
 
     #[test]
     fn verifies_download_checksum() {
-        let bytes = b"terminal-rust";
+        let bytes = b"rustikoh";
         assert!(checksum_matches(
             bytes,
-            "fed8ffa07496de1ca68cfa18efba05f37f7fc2bfdb9be2efa7f6fd5357a03bd9  app"
+            "4e946138a90dfe1b4d241d055acd280c1c7f5f268210ce5ab3fdb832ad1d591e  app"
         ));
         assert!(!checksum_matches(bytes, "not-a-checksum"));
     }
@@ -364,19 +363,17 @@ mod tests {
     #[test]
     fn only_updates_binaries_inside_the_user_home() {
         let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap();
-        assert!(user_install(
-            &Path::new(&home).join(".local/bin/terminal-rust")
-        ));
+        assert!(user_install(&Path::new(&home).join(".local/bin/rustikoh")));
         assert!(!user_install(Path::new(if cfg!(windows) {
-            r"C:\Program Files\TerminalRust\terminal-rust.exe"
+            r"C:\Program Files\Rustikoh\rustikoh.exe"
         } else {
-            "/usr/bin/terminal-rust"
+            "/usr/bin/rustikoh"
         })));
     }
 
     #[test]
     fn checks_the_platform_executable_magic() {
-        let path = std::env::temp_dir().join(format!("terminal-rust-magic-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("rustikoh-magic-{}", std::process::id()));
         fs::write(&path, if cfg!(windows) { b"MZxx" } else { b"\x7fELF" }).unwrap();
         assert!(valid_executable(&path));
         fs::write(&path, b"nope").unwrap();
@@ -388,11 +385,11 @@ mod tests {
     #[test]
     fn finds_a_locally_staged_executable() {
         let root =
-            std::env::temp_dir().join(format!("terminal-rust-update-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rustikoh-update-test-{}", std::process::id()));
         let updates = root.join("updates");
         fs::create_dir_all(&updates).unwrap();
-        let current = root.join("terminal-rust.exe");
-        let staged = updates.join("terminal-rust.exe");
+        let current = root.join("rustikoh.exe");
+        let staged = updates.join("rustikoh.exe");
         fs::write(&current, b"MZxx").unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
         fs::write(&staged, b"MZxx").unwrap();
@@ -404,11 +401,11 @@ mod tests {
     #[test]
     fn helper_script_copies_then_starts() {
         let script = super::helper_script(
-            Path::new(r"C:\Program Files\TerminalRust\terminal-rust.exe"),
-            Path::new(r"C:\Update\terminal-rust-windows-x86_64.exe"),
+            Path::new(r"C:\Program Files\Rustikoh\rustikoh.exe"),
+            Path::new(r"C:\Update\rustikoh-windows-x86_64.exe"),
             42,
         );
-        assert!(script.contains(r#"copy /Y "C:\Update\terminal-rust-windows-x86_64.exe" "C:\Program Files\TerminalRust\terminal-rust.exe""#));
+        assert!(script.contains(r#"copy /Y "C:\Update\rustikoh-windows-x86_64.exe" "C:\Program Files\Rustikoh\rustikoh.exe""#));
         assert!(script.contains(r#"tasklist /FI "PID eq 42""#));
         assert!(script.contains(r#"start "" /D"#));
     }

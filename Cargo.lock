@@ -2859,7 +2859,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "terminal-rust"
+name = "rustikoh"
 version = "0.2.4"
 dependencies = [
  "eframe",

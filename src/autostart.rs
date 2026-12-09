@@ -6,7 +6,7 @@ use windows_sys::Win32::System::Registry::{
     HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
 };
 
-const VALUE_NAME: &str = "TerminalRust";
+const VALUE_NAME: &str = "Rustikoh";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 pub fn is_enabled() -> bool {
@@ -121,17 +121,15 @@ mod tests {
     #[test]
     fn quotes_the_executable_path() {
         assert_eq!(
-            command_for_path(Path::new(
-                r"C:\Program Files\TerminalRust\terminal-rust.exe"
-            )),
-            r#""C:\Program Files\TerminalRust\terminal-rust.exe""#
+            command_for_path(Path::new(r"C:\Program Files\Rustikoh\rustikoh.exe")),
+            r#""C:\Program Files\Rustikoh\rustikoh.exe""#
         );
     }
 
     #[test]
     fn writes_and_removes_a_test_entry() {
-        let name = format!("TerminalRust-test-{}", std::process::id());
-        let command = r#""C:\test path\terminal-rust.exe""#;
+        let name = format!("Rustikoh-test-{}", std::process::id());
+        let command = r#""C:\test path\rustikoh.exe""#;
         set_value(&name, Some(command)).unwrap();
         assert!(is_enabled_for(&name));
         set_value(&name, None).unwrap();

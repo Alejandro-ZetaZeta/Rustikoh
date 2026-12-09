@@ -1,6 +1,6 @@
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        embed_resource::compile("assets/terminal-rust.rc", embed_resource::NONE)
+        embed_resource::compile("assets/rustikoh.rc", embed_resource::NONE)
             .manifest_optional()
             .unwrap();
     }

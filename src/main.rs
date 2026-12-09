@@ -45,8 +45,8 @@ const EXTERNAL_PORT_ROOTS: &[&str] = &["antigravity"];
 fn main() -> eframe::Result {
     env_logger::init();
 
-    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/terminal-rust.png"))
-        .expect("terminal-rust.png is a valid icon");
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/logo_Rustikoh.png"))
+        .expect("logo_Rustikoh.png is a valid icon");
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -57,7 +57,7 @@ fn main() -> eframe::Result {
     };
 
     eframe::run_native(
-        "TerminalRust",
+        "Rustikoh",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
     )
@@ -278,7 +278,7 @@ impl App {
         let title = self
             .active_index()
             .map(|index| window_title(&self.tabs[index]))
-            .unwrap_or_else(|| "TerminalRust".to_string());
+            .unwrap_or_else(|| "Rustikoh".to_string());
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
     }
 
@@ -956,7 +956,7 @@ impl eframe::App for App {
         if let Some(confirm) = self.confirm.clone() {
             let (title, body, action_label) = match &confirm {
                 Confirm::Quit => (
-                    "Quit TerminalRust?",
+                    "Quit Rustikoh?",
                     "All tabs and their running child processes will be terminated.".to_string(),
                     "Quit",
                 ),
@@ -966,7 +966,7 @@ impl eframe::App for App {
                     "Close tab",
                 ),
                 Confirm::Update { .. } => (
-                    "Update TerminalRust?",
+                    "Update Rustikoh?",
                     "The app will restart to apply the update. All tabs and child processes will be stopped.".to_string(),
                     "Update & restart",
                 ),
@@ -1107,7 +1107,7 @@ fn tab_widget(ui: &mut egui::Ui, tab: &Tab, active: bool) -> (bool, bool) {
 
 fn tab_label(tab: &Tab) -> String {
     let raw = tab.title.trim();
-    if raw.is_empty() || raw.to_ascii_lowercase().starts_with("terminalrust") {
+    if raw.is_empty() || raw.to_ascii_lowercase().starts_with("rustikoh") {
         return tab.profile.label().to_string();
     }
     let last = raw
@@ -1123,12 +1123,12 @@ fn tab_label(tab: &Tab) -> String {
 }
 
 fn meaningful_title(title: &str) -> bool {
-    !title.trim().is_empty() && !title.to_ascii_lowercase().starts_with("terminalrust")
+    !title.trim().is_empty() && !title.to_ascii_lowercase().starts_with("rustikoh")
 }
 
 fn window_title(tab: &Tab) -> String {
     let suffix = if tab.exited { " (ended)" } else { "" };
-    format!("TerminalRust — {}{suffix}", tab_label(tab))
+    format!("Rustikoh — {}{suffix}", tab_label(tab))
 }
 
 fn effective_dark(ctx: &egui::Context, choice: ThemeChoice) -> bool {

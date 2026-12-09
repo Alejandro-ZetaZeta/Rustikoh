@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn lists_parent_and_child_folders() {
-        let root = std::env::temp_dir().join("terminal-rust-folders");
+        let root = std::env::temp_dir().join("rustikoh-folders");
         let child = root.join("Beta");
         std::fs::remove_dir_all(&root).ok();
         std::fs::create_dir_all(child.join("Nested")).unwrap();

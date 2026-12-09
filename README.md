@@ -1,6 +1,6 @@
-# TerminalRust
+# Rustikoh
 
-TerminalRust es una terminal de escritorio escrita en Rust. Windows, Ubuntu y Parrot OS usan el mismo núcleo Rust; Ubuntu y Parrot comparten los pasos de instalación.
+Rustikoh es una terminal de escritorio escrita en Rust. Windows, Ubuntu y Parrot OS usan el mismo núcleo Rust; Ubuntu y Parrot comparten los pasos de instalación.
 
 ## Requisitos
 
@@ -13,22 +13,22 @@ TerminalRust es una terminal de escritorio escrita en Rust. Windows, Ubuntu y Pa
 Los binarios listos para usar se publican en [GitHub Releases](https://github.com/Alejandro-ZetaZeta/Rustikoh/releases). Cada release incluye un `.exe` para Windows, un paquete `.deb` y un `.tar.gz` para Linux x86_64. El paquete Linux se construye en Ubuntu 22.04 para mantener compatibilidad con Ubuntu 22.04+ y Parrot OS. En Ubuntu o Parrot, descarga el `.deb` e instala con:
 
 ```bash
-sudo apt install ./terminal-rust_VERSION_amd64.deb
+sudo apt install ./rustikoh_VERSION_amd64.deb
 ```
 
-El paquete añade el lanzador al menú de aplicaciones. Para Windows, descarga y ejecuta `terminal-rust-windows-x86_64.exe`. No necesitas Rust ni clonar el repositorio para instalar una release.
+El paquete añade el lanzador al menú de aplicaciones. Para Windows, descarga y ejecuta `rustikoh-windows-x86_64.exe`. No necesitas Rust ni clonar el repositorio para instalar una release.
 
 El actualizador integrado consulta GitHub Releases y verifica SHA-256 antes de ofrecer una versión nueva. En Windows y para instalaciones manuales dentro de tu directorio personal en Linux puede reemplazar el binario. Para actualizar una instalación `.deb`, descarga el paquete nuevo desde Releases e instálalo:
 
 ```bash
-sudo apt install ./terminal-rust_VERSION_amd64.deb
+sudo apt install ./rustikoh_VERSION_amd64.deb
 ```
 
 Como alternativa al `.deb`, extrae el `.tar.gz` y copia el ejecutable a `~/.local/bin`:
 
 ```bash
-tar -xzf terminal-rust-VERSION-linux-x86_64.tar.gz
-install -Dm755 terminal-rust-VERSION-linux-x86_64/terminal-rust "$HOME/.local/bin/terminal-rust"
+tar -xzf rustikoh-VERSION-linux-x86_64.tar.gz
+install -Dm755 rustikoh-VERSION-linux-x86_64/rustikoh "$HOME/.local/bin/rustikoh"
 ```
 
 ## Ejecutar desde el código
@@ -57,13 +57,13 @@ En Parrot, basado en Debian, se usan los mismos paquetes `apt`. Si ya tienes Rus
 cargo build --release
 ```
 
-El ejecutable queda en `target/release/terminal-rust.exe` en Windows y `target/release/terminal-rust` en Linux. En Windows, `powershell -ExecutionPolicy Bypass -File scripts\release.ps1` instala el ejecutable en el perfil del usuario.
+El ejecutable queda en `target/release/rustikoh.exe` en Windows y `target/release/rustikoh` en Linux. En Windows, `powershell -ExecutionPolicy Bypass -File scripts\release.ps1` instala el ejecutable en el perfil del usuario.
 
 En Ubuntu o Parrot puedes instalar el binario compilado para tu usuario y abrirlo desde el terminal:
 
 ```bash
 mkdir -p "$HOME/.local/bin"
-install -Dm755 target/release/terminal-rust "$HOME/.local/bin/terminal-rust"
+install -Dm755 target/release/rustikoh "$HOME/.local/bin/rustikoh"
 ```
 
 Agrega `"$HOME/.local/bin"` a `PATH` si aún no está incluido. No hay diferencias entre Ubuntu y Parrot para estos pasos.
