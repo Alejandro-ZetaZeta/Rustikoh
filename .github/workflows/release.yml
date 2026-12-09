@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            package: windows-x86_64
+          - os: ubuntu-22.04
+            package: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - name: Check tag version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          package_version="$(cargo metadata --no-deps --format-version 1 | grep -o '"version":"[^"]*"' | head -1 | cut -d '"' -f 4)"
+          test "$version" = "$package_version" || {
+            echo "Tag $version does not match Cargo.toml version $package_version"
+            exit 1
+          }
+      - run: cargo build --release --locked
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/terminal-rust.exe dist/terminal-rust-windows-x86_64.exe
+      - name: Package Linux downloads
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist "package/usr/bin" "package/usr/share/applications" "package/usr/share/icons/hicolor/256x256/apps" package/DEBIAN
+          install -Dm755 target/release/terminal-rust package/usr/bin/terminal-rust
+          install -Dm644 assets/terminal-rust.png package/usr/share/icons/hicolor/256x256/apps/terminal-rust.png
+          cat > package/usr/share/applications/terminal-rust.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=TerminalRust
+          Exec=terminal-rust
+          Icon=terminal-rust
+          Categories=System;TerminalEmulator;
+          Terminal=false
+          EOF
+          cat > package/DEBIAN/control <<EOF
+          Package: terminal-rust
+          Version: ${version}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Depends: libc6, libgcc-s1, libgl1, libx11-6, libxkbcommon0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon-x11-0
+          Maintainer: TerminalRust contributors
+          Description: Rust desktop terminal emulator
+          EOF
+          dpkg-deb --build --root-owner-group package "dist/terminal-rust_${version}_amd64.deb"
+          mkdir -p "terminal-rust-${version}-linux-x86_64"
+          install -Dm755 target/release/terminal-rust "terminal-rust-${version}-linux-x86_64/terminal-rust"
+          cp README.md "terminal-rust-${version}-linux-x86_64/"
+          tar -czf "dist/terminal-rust-${version}-linux-x86_64.tar.gz" "terminal-rust-${version}-linux-x86_64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.package }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --title "$GITHUB_REF_NAME" --generate-notes

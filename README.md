@@ -8,6 +8,23 @@ TerminalRust es una terminal de escritorio escrita en Rust. Windows, Ubuntu y Pa
 - Windows 10 o posterior; en Linux, X11 o Wayland y una sesión gráfica.
 - Linux: paquetes de desarrollo de OpenGL/X11 requeridos por `eframe`.
 
+## Descargar e instalar
+
+Los binarios listos para usar se publican en [GitHub Releases](https://github.com/Alejandro-ZetaZeta/Rustikoh/releases). Cada release incluye un `.exe` para Windows, un paquete `.deb` y un `.tar.gz` para Linux x86_64. El paquete Linux se construye en Ubuntu 22.04 para mantener compatibilidad con Ubuntu 22.04+ y Parrot OS. En Ubuntu o Parrot, descarga el `.deb` e instala con:
+
+```bash
+sudo apt install ./terminal-rust_VERSION_amd64.deb
+```
+
+El paquete añade el lanzador al menú de aplicaciones. Para Windows, descarga y ejecuta `terminal-rust-windows-x86_64.exe`. No necesitas Rust ni clonar el repositorio para instalar una release.
+
+Como alternativa al `.deb`, extrae el `.tar.gz` y copia el ejecutable a `~/.local/bin`:
+
+```bash
+tar -xzf terminal-rust-VERSION-linux-x86_64.tar.gz
+install -Dm755 terminal-rust-VERSION-linux-x86_64/terminal-rust "$HOME/.local/bin/terminal-rust"
+```
+
 ## Ejecutar desde el código
 
 ### Windows (PowerShell)
@@ -49,6 +66,6 @@ Agrega `"$HOME/.local/bin"` a `PATH` si aún no está incluido. No hay diferenci
 
 La terminal integrada, los perfiles Bash/Zsh/Fish y el inicio automático XDG funcionan en Linux. El listado de procesos/puertos, la protección de procesos descendientes y la actualización dentro de la aplicación siguen siendo específicos de Windows por ahora.
 
-## GitHub
+## Publicar una release
 
-Clona el repositorio y ejecuta los comandos de compilación de tu sistema. No subas `target/`: está excluido por `.gitignore`. `Cargo.lock` se conserva para builds reproducibles.
+Al subir un tag `vX.Y.Z` que coincida con la versión de `Cargo.toml`, GitHub Actions compila Windows y Linux, empaqueta los archivos y crea una release automáticamente. `Cargo.lock` se conserva para builds reproducibles y `target/` está excluido por `.gitignore`.
