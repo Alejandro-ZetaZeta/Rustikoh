@@ -12,9 +12,8 @@ const DOWNLOAD_ROOT: &str = "https://github.com/Alejandro-ZetaZeta/Rustikoh/rele
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 
 pub const NOTES: &[&str] = &[
-    "GitHub Releases now provide ready-to-install Windows and Linux builds.",
-    "The app checks releases online and verifies update downloads with SHA-256.",
-    "Linux user-installed binaries can update in-app; Debian packages remain managed by apt.",
+    "OpenCode session-tab activity spinners now render in Rustikoh.",
+    "Improved terminal mouse handling for TUI controls and dragging.",
 ];
 
 #[derive(Deserialize)]
