@@ -22,6 +22,29 @@ use crate::types::Size;
 
 const EGUI_TERM_WIDGET_ID_PREFIX: &str = "egui_term::instance::";
 const AUTOSCROLL_MARGIN: f32 = 20.0;
+const MOUSE_DRAG_THRESHOLD: f32 = 4.0;
+
+fn terminal_character(character: char) -> char {
+    match character {
+        '✕' | '✖' => 'x',
+        '⠋' | '⠼' | '⠇' => '|',
+        '⠙' | '⠴' | '⠏' => '/',
+        '⠹' | '⠦' => '-',
+        '⠸' | '⠧' => '\\',
+        character => character,
+    }
+}
+
+fn mouse_drag_started(press_pos: Option<Pos2>, position: Pos2) -> bool {
+    press_pos.is_some_and(|press_pos| position.distance(press_pos) >= MOUSE_DRAG_THRESHOLD)
+}
+
+fn mouse_report_drag_started(press_pos: Option<Pos2>, position: Pos2, cell_size: Vec2) -> bool {
+    press_pos.is_some_and(|press_pos| {
+        (position.x - press_pos.x).abs() >= cell_size.x
+            || (position.y - press_pos.y).abs() >= cell_size.y
+    })
+}
 
 #[derive(Debug, Clone)]
 enum InputAction {
@@ -282,6 +305,7 @@ impl<'a> TerminalView<'a> {
 
         for indexed in &content.cells {
             let flags = indexed.cell.flags;
+            let character = terminal_character(indexed.c);
             let is_wide_char_spacer = flags.contains(cell::Flags::WIDE_CHAR_SPACER);
             if is_wide_char_spacer {
                 continue;
@@ -357,9 +381,9 @@ impl<'a> TerminalView<'a> {
             };
 
             // Group ASCII runs: one shaped galley per run instead of one per cell.
-            let groupable = indexed.c.is_ascii()
-                && indexed.c != ' '
-                && indexed.c != '\t'
+            let groupable = character.is_ascii()
+                && character != ' '
+                && character != '\t'
                 && !is_wide_char
                 && !is_cursor;
 
@@ -367,7 +391,7 @@ impl<'a> TerminalView<'a> {
                 match &mut run {
                     Some(current) if (current.y - y).abs() < 0.1 && current.fg == text_fg => {
                         current.width += cell_width;
-                        current.text.push(indexed.c);
+                        current.text.push(character);
                     }
                     _ => {
                         flush_text_run(&mut run, painter, &self.font, &mut text_shapes);
@@ -376,13 +400,13 @@ impl<'a> TerminalView<'a> {
                             y,
                             width: cell_width,
                             fg: text_fg,
-                            text: indexed.c.to_string(),
+                            text: character.to_string(),
                         });
                     }
                 }
             } else {
                 flush_text_run(&mut run, painter, &self.font, &mut text_shapes);
-                if indexed.c != ' ' && indexed.c != '\t' {
+                if character != ' ' && character != '\t' {
                     text_shapes.push(painter.fonts_mut(|fonts| {
                         Shape::text(
                             fonts,
@@ -391,7 +415,7 @@ impl<'a> TerminalView<'a> {
                                 y,
                             },
                             Align2::CENTER_TOP,
-                            indexed.c,
+                            character,
                             self.font.font_type(),
                             text_fg,
                         )
@@ -581,7 +605,13 @@ fn auto_scroll_selection(
             .last_content()
             .terminal_mode
             .intersects(TermMode::MOUSE_MOTION | TermMode::MOUSE_DRAG);
+        let terminal_size = backend.last_content().terminal_size;
         if !allow_drag
+            || !mouse_report_drag_started(
+                state.press_pos,
+                pos,
+                Vec2::new(terminal_size.cell_width, terminal_size.cell_height),
+            )
             || autoscroll_speed(
                 pos.y,
                 layout.rect.top(),
@@ -852,7 +882,15 @@ fn process_mouse_move(
             .last_content()
             .terminal_mode
             .intersects(TermMode::MOUSE_MOTION | TermMode::MOUSE_DRAG);
-        if allow_drag && layout.ctx.input(|input| input.pointer.primary_down()) {
+        let terminal_size = backend.last_content().terminal_size;
+        if allow_drag
+            && mouse_report_drag_started(
+                state.press_pos,
+                position,
+                Vec2::new(terminal_size.cell_width, terminal_size.cell_height),
+            )
+            && layout.ctx.input(|input| input.pointer.primary_down())
+        {
             actions.push(InputAction::BackendCall(BackendCommand::MouseReport(
                 MouseButton::LeftMove,
                 *modifiers,
@@ -864,7 +902,7 @@ fn process_mouse_move(
     }
 
     if let Some(press_pos) = state.press_pos {
-        if !state.is_selecting && position.distance(press_pos) >= 4.0 {
+        if !state.is_selecting && mouse_drag_started(Some(press_pos), position) {
             state.is_selecting = true;
             actions.push(InputAction::BackendCall(build_start_select_command(
                 layout, press_pos,
@@ -949,5 +987,49 @@ mod wheel_tests {
         assert!(!super::forwards_mouse(opencode, false, true));
         assert!(!super::forwards_mouse(TermMode::empty(), false, false));
         assert!(!super::forwards_mouse(TermMode::ALT_SCREEN, false, false));
+    }
+
+    #[test]
+    fn unsupported_close_icons_render_as_ascii() {
+        assert_eq!(super::terminal_character('✕'), 'x');
+        assert_eq!(super::terminal_character('✖'), 'x');
+        assert_eq!(super::terminal_character('×'), '×');
+    }
+
+    #[test]
+    fn opencode_braille_spinner_frames_render_as_ascii() {
+        let frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+        assert!(frames
+            .into_iter()
+            .all(|frame| super::terminal_character(frame).is_ascii()));
+    }
+
+    #[test]
+    fn mouse_jitter_does_not_start_a_drag() {
+        let start = egui::pos2(10.0, 10.0);
+        assert!(!super::mouse_drag_started(Some(start), egui::pos2(13.0, 10.0)));
+        assert!(super::mouse_drag_started(Some(start), egui::pos2(14.0, 10.0)));
+        assert!(!super::mouse_drag_started(None, egui::pos2(20.0, 20.0)));
+    }
+
+    #[test]
+    fn mouse_report_drag_requires_a_terminal_cell_of_movement() {
+        let start = egui::pos2(10.0, 10.0);
+        let cell = egui::vec2(8.0, 16.0);
+        assert!(!super::mouse_report_drag_started(
+            Some(start),
+            egui::pos2(17.0, 10.0),
+            cell
+        ));
+        assert!(super::mouse_report_drag_started(
+            Some(start),
+            egui::pos2(18.0, 10.0),
+            cell
+        ));
+        assert!(super::mouse_report_drag_started(
+            Some(start),
+            egui::pos2(10.0, 26.0),
+            cell
+        ));
     }
 }
