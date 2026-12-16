@@ -27,6 +27,8 @@ pub type TerminalMode = TermMode;
 pub type PtyEvent = Event;
 pub type SelectionType = AlacrittySelectionType;
 
+const URL_PATTERN: &str = r#"(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file://|git://|ssh:|ftp://)[^\u{0000}-\u{001F}\u{007F}-\u{009F}<>"\s{-}\^⟨⟩`]+"#;
+
 #[derive(Debug, Clone)]
 pub enum BackendCommand {
     Write(Vec<u8>),
@@ -185,7 +187,7 @@ impl TerminalBackend {
         let pty_event_loop = EventLoop::new(term.clone(), event_proxy, pty, false, false)?;
         let notifier = Notifier(pty_event_loop.channel());
         let pty_notifier = Notifier(pty_event_loop.channel());
-        let url_regex = RegexSearch::new(r#"(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file://|git://|ssh:|ftp://)[^\u{0000}-\u{001F}\u{007F}-\u{009F}<>"\s{-}\^⟨⟩`]+"#).unwrap();
+        let url_regex = RegexSearch::new(URL_PATTERN).unwrap();
         let _pty_event_loop_thread = pty_event_loop.spawn();
         let _pty_event_subscription = std::thread::Builder::new()
             .name(format!("pty_event_subscription_{}", id))
@@ -334,36 +336,29 @@ impl TerminalBackend {
     ) {
         match link_action {
             LinkAction::Hover => {
-                let range = self.regex_match_at(terminal, point, &mut self.url_regex.clone());
-                self.last_content.hovered_hyperlink = range.clone();
-                self.last_content.hovered_url = range.map(|range| {
-                    let start = range.start();
-                    let end = range.end();
-                    let mut url = String::new();
-                    for indexed in terminal.grid().iter_from(*start) {
-                        url.push(indexed.c);
-                        if indexed.point == *end {
-                            break;
-                        }
-                    }
-                    url
-                });
+                let link = self.link_at(terminal, point);
+                self.last_content.hovered_hyperlink =
+                    link.as_ref().map(|(range, _)| range.clone());
+                self.last_content.hovered_url = link.map(|(_, url)| url);
             }
             LinkAction::Clear => {
                 self.last_content.hovered_hyperlink = None;
+                self.last_content.hovered_url = None;
             }
             LinkAction::Open => {
-                self.open_link();
+                if let Some((_, url)) = self.link_at(terminal, point) {
+                    open::that(&url).unwrap_or_else(|_| {
+                        panic!("link opening is failed");
+                    });
+                }
             }
         };
     }
 
-    fn open_link(&self) {
-        if let Some(url) = &self.last_content.hovered_url {
-            open::that(url).unwrap_or_else(|_| {
-                panic!("link opening is failed");
-            })
-        }
+    fn link_at(&mut self, terminal: &Term<EventProxy>, point: Point) -> Option<(Match, String)> {
+        let range = regex_match_at(terminal, point, &mut self.url_regex.clone())?;
+        let url = url_from_match(terminal, &range);
+        Some((range, url))
     }
 
     fn process_mouse_report(
@@ -529,18 +524,34 @@ impl TerminalBackend {
             }
         }
     }
+}
 
-    /// Based on alacritty/src/display/hint.rs > regex_match_at
-    /// Retrieve the match, if the specified point is inside the content matching the regex.
-    fn regex_match_at(
-        &self,
-        terminal: &Term<EventProxy>,
-        point: Point,
-        regex: &mut RegexSearch,
-    ) -> Option<Match> {
-        let x = visible_regex_match_iter(terminal, regex).find(|rm| rm.contains(&point));
-        x
+/// Based on alacritty/src/display/hint.rs > regex_match_at
+/// Retrieve the match, if the specified point is inside the content matching the regex.
+fn regex_match_at(
+    terminal: &Term<EventProxy>,
+    point: Point,
+    regex: &mut RegexSearch,
+) -> Option<Match> {
+    visible_regex_match_iter(terminal, regex).find(|rm| rm.contains(&point))
+}
+
+fn url_from_match(terminal: &Term<EventProxy>, range: &Match) -> String {
+    let start = *range.start();
+    let end = *range.end();
+    let mut url = String::new();
+    // GridIterator::next advances before yielding, so add the first cell explicitly.
+    url.push(terminal.grid()[start].c);
+    if start == end {
+        return url;
     }
+    for indexed in terminal.grid().iter_from(start) {
+        url.push(indexed.c);
+        if indexed.point == end {
+            break;
+        }
+    }
+    url
 }
 
 /// Copied from alacritty/src/display/hint.rs:
@@ -639,5 +650,40 @@ mod tests {
         );
         assert_eq!(edge.column, Column(3));
         assert_eq!(edge.line, Line(2));
+    }
+
+    fn term_with(bytes: &[u8], cols: usize, lines: usize) -> Term<EventProxy> {
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let (sender, _receiver) = mpsc::channel();
+        let proxy = EventProxy {
+            sender,
+            dirty: Arc::new(AtomicBool::new(true)),
+        };
+        let mut term = Term::new(term::Config::default(), &TermSize::new(cols, lines), proxy);
+        let mut parser = Processor::<StdSyncHandler>::new();
+        parser.advance(&mut term, bytes);
+        term
+    }
+
+    #[test]
+    fn urls_keep_their_first_character() {
+        let term = term_with(
+            b"  VITE v7.2.2  ready in 234 ms\r\n\r\n  \x1b[32m\xe2\x9e\x9c\x1b[0m  Local:   \x1b[36mhttp://localhost:5173/\x1b[0m\r\n",
+            80,
+            10,
+        );
+        let mut regex = RegexSearch::new(URL_PATTERN).unwrap();
+        let point = Point::new(Line(2), Column(20));
+        let range = regex_match_at(&term, point, &mut regex).expect("url match");
+        assert_eq!(url_from_match(&term, &range), "http://localhost:5173/");
+    }
+
+    #[test]
+    fn wrapped_urls_keep_the_full_url() {
+        let term = term_with(b"http://localhost:5173/", 8, 5);
+        let mut regex = RegexSearch::new(URL_PATTERN).unwrap();
+        let point = Point::new(Line(0), Column(2));
+        let range = regex_match_at(&term, point, &mut regex).expect("url match");
+        assert_eq!(url_from_match(&term, &range), "http://localhost:5173/");
     }
 }
