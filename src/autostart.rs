@@ -2,8 +2,8 @@ use std::path::Path;
 use std::ptr;
 use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
-    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
 
 const VALUE_NAME: &str = "Rustikoh";
@@ -46,12 +46,34 @@ fn command_for_path(path: &Path) -> String {
     format!("\"{}\"", path.display())
 }
 
-fn open_run_key(access: u32) -> Result<HKEY, String> {
+fn open_run_key(access: u32) -> Result<HKEY, u32> {
     let subkey = wide(RUN_KEY);
     let mut key: HKEY = ptr::null_mut();
     let status = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, access, &mut key) };
     if status != 0 {
-        return Err(format!("cannot open HKCU Run key: registry error {status}"));
+        return Err(status);
+    }
+    Ok(key)
+}
+
+fn create_run_key(access: u32) -> Result<HKEY, String> {
+    let subkey = wide(RUN_KEY);
+    let mut key: HKEY = ptr::null_mut();
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            0,
+            ptr::null(),
+            REG_OPTION_NON_VOLATILE,
+            access,
+            ptr::null(),
+            &mut key,
+            ptr::null_mut(),
+        )
+    };
+    if status != 0 {
+        return Err(format!("cannot create HKCU Run key: registry error {status}"));
     }
     Ok(key)
 }
@@ -77,7 +99,16 @@ fn is_enabled_for(name: &str) -> bool {
 }
 
 fn set_value(name: &str, command: Option<&str>) -> Result<(), String> {
-    let key = open_run_key(KEY_SET_VALUE)?;
+    let key = match command {
+        Some(_) => create_run_key(KEY_SET_VALUE)?,
+        None => match open_run_key(KEY_SET_VALUE) {
+            Ok(key) => key,
+            Err(ERROR_FILE_NOT_FOUND) => return Ok(()),
+            Err(status) => {
+                return Err(format!("cannot open HKCU Run key: registry error {status}"))
+            }
+        },
+    };
     let name = wide(name);
 
     let result = match command {
