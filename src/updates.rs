@@ -12,8 +12,7 @@ const DOWNLOAD_ROOT: &str = "https://github.com/Alejandro-ZetaZeta/Rustikoh/rele
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 
 pub const NOTES: &[&str] = &[
-    "OpenCode session-tab activity spinners now render in Rustikoh.",
-    "Improved terminal mouse handling for TUI controls and dragging.",
+    "Ctrl+click on terminal URLs now opens the full link instead of dropping its first character.",
 ];
 
 #[derive(Deserialize)]
