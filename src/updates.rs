@@ -13,6 +13,7 @@ const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 
 pub const NOTES: &[&str] = &[
     "Ctrl+click on terminal URLs now opens the full link instead of dropping its first character.",
+    "Launch at Windows startup now works on fresh profiles without an existing Run registry key.",
 ];
 
 #[derive(Deserialize)]
